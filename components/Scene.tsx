@@ -36,6 +36,7 @@ declare global {
       spriteMaterial: any;
       circleGeometry: any;
       shapeGeometry: any;
+      extrudeGeometry: any;
       [elemName: string]: any;
     }
   }
@@ -717,103 +718,140 @@ const PhotoCard: React.FC<PhotoCardProps> = ({
   }, [data.text]);
 
   const scatteredPos = useMemo(() => {
-      // Improved Fibonacci Sphere for even non-overlapping distribution
-      const phi = Math.acos(1 - 2 * ((index + 0.5) / total));
-      const theta = Math.PI * (1 + Math.sqrt(5)) * index;
-      
-      const rBase = 16.0; // Moderate radius to fit well in view (camera z=25)
-      // Small variation to avoid perfect sphere artificial look, but minimal to prevent overlapping
-      const rVar = (index % 3 === 0) ? 1.0 : -0.5; 
-      const r = rBase + rVar; 
+      // 2.分散状态 (SCATTERED) logic
+      const r = 15 + Math.random() * 25; // Radius 15 to 40
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
       
       const x = r * Math.sin(phi) * Math.cos(theta);
       const y = r * Math.cos(phi);
       const z = r * Math.sin(phi) * Math.sin(theta);
       
-      const pos = new THREE.Vector3(x, y, z);
-      const dummy = new THREE.Object3D();
-      dummy.position.copy(pos);
-      // Look away from center so the Front (Image) faces outwards
-      dummy.lookAt(pos.clone().multiplyScalar(2));
-      
-      return { pos, rot: dummy.rotation };
-  }, [index, total]);
+      const rot = new THREE.Vector3(
+          Math.random() * Math.PI * 2,
+          Math.random() * Math.PI * 2,
+          Math.random() * Math.PI * 2
+      );
+
+      return { pos: new THREE.Vector3(x, y, z), rot };
+  }, []); 
 
   const treePos = useMemo(() => {
-      const normHeight = 0.2 + (index / Math.max(total, 1)) * 0.6;
-      const pos = getConePosition(normHeight, 6.0, 'surface', index * 137.5);
-      pos.multiplyScalar(1.15); 
-      return pos;
+      // 1.聚拢状态 (CLOSED) logic
+      const startH = 0.15; 
+      const endH = 0.85;
+      const range = endH - startH;
+      const normHeight = startH + (index / Math.max(total - 1, 1)) * range;
+
+      const h = 12; 
+      const yBase = (normHeight * h) - (h / 2) + 0.5;
+
+      const spiralTurns = 9;
+      const theta = normHeight * Math.PI * 2 * spiralTurns;
+
+      const maxRadius = 6.2;
+      const r = (1 - Math.pow(normHeight, 0.75)) * maxRadius + 0.25; 
+
+      const x = r * Math.cos(theta);
+      const z = r * Math.sin(theta);
+
+      const y = yBase - 0.6; 
+
+      return new THREE.Vector3(x, y, z);
   }, [index, total]);
 
-  useEffect(() => {
-    if (!group.current) return;
+  // 3.引入代理对象 (anim Ref)
+  const anim = useRef({
+      pos: treePos.clone(),
+      rot: new THREE.Vector3(0, Math.atan2(treePos.x, treePos.z), 0),
+      scale: new THREE.Vector3(0.6, 0.6, 0.6)
+  });
 
+  useFrame((state) => {
+      if (!group.current) return;
+      
+      let { x, y, z } = anim.current.pos;
+      let { x: rx, y: ry, z: rz } = anim.current.rot;
+      const { x: sx, y: sy, z: sz } = anim.current.scale;
+      
+      if (treeState === TreeState.SCATTERED && !isFocused) {
+          const t = state.clock.getElapsedTime();
+          y += Math.sin(t * 0.5 + index) * 0.5;
+          rz += Math.cos(t * 0.3 + index) * 0.05;
+      }
+      
+      group.current.position.set(x, y, z);
+      group.current.rotation.set(rx, ry, rz);
+      group.current.scale.set(sx, sy, sz);
+  });
+
+  useEffect(() => {
     let targetPos = new THREE.Vector3();
-    let targetRot = new THREE.Euler();
-    let targetScale = 1;
+    let targetRot = new THREE.Vector3(); 
+    let targetScale = new THREE.Vector3();
+    let duration = 1.0;
+    let ease = "power2.inOut";
+    let delay = 0;
 
     if (treeState === TreeState.ROMANTIC || treeState === TreeState.ROMANTIC_ENDING) {
-        // HIDE PHOTOS IN ROMANTIC MODE & ENDING
-        targetScale = 0;
-        targetPos.copy(group.current.position); // Stay put
-        targetRot.copy(group.current.rotation);
-        
-        gsap.to(group.current.scale, {
-             x: 0, y: 0, z: 0,
-             duration: 1.0,
-             ease: "power2.in"
-        });
+        targetPos.copy(anim.current.pos); 
+        targetRot.copy(anim.current.rot);
+        targetScale.set(0, 0, 0);
+        duration = 1.0;
+        ease = "power2.in";
     }
     else if (isFocused) {
       targetPos.set(0, 1.0, 20);
       targetRot.set(0, isFlipped ? Math.PI : 0, 0);
-
-      gsap.to(group.current.position, {
-         x: targetPos.x, y: targetPos.y, z: targetPos.z, duration: 0.8, ease: "power2.out"
-       });
-       gsap.to(group.current.rotation, {
-          x: targetRot.x, y: targetRot.y, z: targetRot.z, duration: 0.6, ease: "back.out(1.0)"
-       });
+      targetScale.set(3.0, 3.0, 3.0);
       
-      targetScale = 3.0;
-      gsap.to(group.current.scale, {
-        x: targetScale, y: targetScale, z: targetScale, duration: 0.5, ease: "back.out(1.2)"
-      });
-
+      duration = 0.8;
+      ease = "back.out(1.2)";
     } else if (treeState === TreeState.CLOSED) {
       targetPos.copy(treePos);
       const angle = Math.atan2(treePos.x, treePos.z);
       targetRot.set(0, angle, 0); 
-      targetScale = 0; 
+      targetScale.set(0.6, 0.6, 0.6);
 
-      gsap.to(group.current.position, {
-          x: targetPos.x, y: targetPos.y, z: targetPos.z, duration: 1.5, ease: "power2.inOut"
-      });
-      gsap.to(group.current.rotation, {
-          x: targetRot.x, y: targetRot.y, z: targetRot.z, duration: 1.5, ease: "power2.inOut"
-      });
-      gsap.to(group.current.scale, {
-          x: targetScale, y: targetScale, z: targetScale, duration: 1.5, ease: "back.out(1.2)"
-      });
+      duration = 1.6;
+      ease = "back.out(0.6)";
+      // 4. CLOSED delay logic
+      delay = (1 - (index / Math.max(total, 1))) * 0.5;
 
     } else {
+      // SCATTERED
       targetPos.copy(scatteredPos.pos);
       targetRot.copy(scatteredPos.rot);
-      targetScale = 2.2; 
+      targetScale.set(0.5, 0.5, 0.5); 
 
-      gsap.to(group.current.position, {
-          x: targetPos.x, y: targetPos.y, z: targetPos.z, duration: 1.5, ease: "power2.inOut"
-      });
-      gsap.to(group.current.rotation, {
-          x: targetRot.x, y: targetRot.y, z: targetRot.z, duration: 1.5, ease: "power2.inOut"
-      });
-      gsap.to(group.current.scale, {
-          x: targetScale, y: targetScale, z: targetScale, duration: 1.5, ease: "back.out(1.2)"
-      });
+      duration = 2.0;
+      ease = "power2.inOut";
+      // 4. SCATTERED random delay
+      delay = Math.random() * 0.5; 
     }
 
-  }, [treeState, isFocused, isFlipped, index, total, treePos, handGesture, scatteredPos]); 
+    gsap.to(anim.current.pos, {
+        x: targetPos.x, y: targetPos.y, z: targetPos.z,
+        duration: duration,
+        ease: ease,
+        delay: delay
+    });
+    
+    gsap.to(anim.current.rot, {
+        x: targetRot.x, y: targetRot.y, z: targetRot.z,
+        duration: duration,
+        ease: ease,
+        delay: delay
+    });
+
+    gsap.to(anim.current.scale, {
+        x: targetScale.x, y: targetScale.y, z: targetScale.z,
+        duration: duration,
+        ease: ease,
+        delay: delay
+    });
+
+  }, [treeState, isFocused, isFlipped, index, total, treePos, scatteredPos]); 
 
   return (
     <group ref={group} onClick={(e) => { e.stopPropagation(); onSelect(); }}>
@@ -826,13 +864,25 @@ const PhotoCard: React.FC<PhotoCardProps> = ({
         <boxGeometry args={[1.05, 1.05, 0.05]} />
         <meshStandardMaterial color="#fff" />
       </mesh>
-      <mesh position={[0, 0, 0.03]}>
+      <mesh position={[0, 0, 0.03]} renderOrder={1}>
         <planeGeometry args={[1, 1]} />
-        <meshBasicMaterial map={texture} />
+        <meshBasicMaterial 
+            map={texture} 
+            side={THREE.DoubleSide} 
+            toneMapped={false} 
+            polygonOffset
+            polygonOffsetFactor={-1}
+        />
       </mesh>
-      <mesh position={[0, 0, -0.03]} rotation={[0, Math.PI, 0]}>
+      <mesh position={[0, 0, -0.03]} rotation={[0, Math.PI, 0]} renderOrder={1}>
         <planeGeometry args={[1, 1]} />
-        <meshBasicMaterial map={textTexture} />
+        <meshBasicMaterial 
+            map={textTexture} 
+            side={THREE.DoubleSide} 
+            toneMapped={false} 
+            polygonOffset
+            polygonOffsetFactor={-1}
+        />
       </mesh>
     </group>
   );
@@ -1085,6 +1135,7 @@ const ChibiCharacter: React.FC<ChibiCharacterProps> = ({
                 <meshStandardMaterial color="#FFE0BD" />
              </mesh>
           </group>
+
         </group>
 
         <mesh position={[0, scarfY, 0]} rotation={[0.2, 0, 0]}>

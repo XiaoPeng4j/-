@@ -26,11 +26,12 @@ export const PRELOADED_MEMORIES: PhotoData[] = [
     id: 'memory_03',
     text: '这是我们两个第一次喝酒，也是我们第一次去酒吧，就在你学校旁边，既紧张又刺激！',
     url: './photos/3.jpg',
+ },
   {
     id: 'memory_04',
     text: '我们去汤泉的时候自拍的，放一张我的帅照，哈哈哈',
     url: './photos/4.jpg',
-}
+},
   {
     id: 'memory_05',
     text: '你是在汤泉的儿童间，大半夜的没有人了，咱两一人拼了一个字，你拼的叶，我拼的盼',
@@ -89,7 +90,8 @@ export const PRELOADED_MEMORIES: PhotoData[] = [
   {
     id: 'memory_16',
     text: '呀，我们去参加公益活动，陪伴自闭症的孩子，这个小朋友你还记吗，很乖很可爱，我们去之前还学了好久的手语，你现在还会吗(*^_^*)',
-    url: './photos/16.jpg',
+    url: './photos/16.jpg'
+  },
 {
     id: 'memory_17',
     text: '这是我们去秦皇岛坐车，你趴在桌上睡觉，我其实拍了你很多睡觉的照片，因为我总觉得你这个样子特别可爱(●\'◡\'●)',
@@ -282,7 +284,7 @@ export const PRELOADED_MEMORIES: PhotoData[] = [
   },
   {
     id: 'memory_55',
-    text: '滑冰的宝宝怎么这么可爱，么么么，趁宝宝不注意，赶紧偷亲一下，（づ￣3￣）づ╭❤～',
+    text: '滑冰的宝宝怎么这么可爱,么么么,趁宝宝不注意,赶紧偷亲一下,(づ￣3￣)づ╭❤～',
     url: './photos/55.jpg',
   },
   {

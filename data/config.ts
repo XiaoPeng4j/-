@@ -10,16 +10,25 @@ export const APP_CONFIG = {
   
   PLAYLIST: [
     {
-       name: "Background Music 1",
-       // 示例：假设你放了一个叫 bgm1.mp3 的文件在 public/music 文件夹里
-       // url: "./music/bgm1.mp3"
-       url: "https://upload.wikimedia.org/wikipedia/commons/e/e3/Silent_Night_%28Kevin_MacLeod%29_%28ISRC_USUAN1100747%29.mp3"
+       name: "christmas-piano-have-yourself",
+       url: "./music/bgm1.mp3"
+      
     },
     {
-      name: "Merry Christmas",
-      // 示例：假设你放了一个叫 song2.mp3 的文件
-      // url: "./music/song2.mp3"
-      url: "https://upload.wikimedia.org/wikipedia/commons/8/89/Jingle_Bells_%28Kevin_MacLeod%29_%28ISRC_USUAN1100187%29.mp3"
+      name: "o-holy-night-gentle-christmas",  
+      url: "./music/bgm2.mp3"
+    },
+    {
+      name: "Mthe-first-noel",  
+      url: "./music/bgm3.mp3"
+    },
+    {
+      name: "the-quarrel",  
+      url: "./music/bgm4.mp3"
+    },
+    {
+      name: "we-wish-you",  
+      url: "./music/bgm5.mp3"
     }
   ] as MusicTrack[],
   

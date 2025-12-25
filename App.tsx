@@ -307,7 +307,7 @@ const App: React.FC = () => {
   const STABILITY_THRESHOLD = 0.05; // Slightly increased for two-hand jitter
 
   // --- AUDIO STATE ---
-  const [isMusicPlaying, setIsMusicPlaying] = useState(false);
+  const [isMusicPlaying, setIsMusicPlaying] = useState(true);
   const [playlist, setPlaylist] = useState<MusicTrack[]>(APP_CONFIG.PLAYLIST);
   const [currentTrackIndex, setCurrentTrackIndex] = useState(0);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -444,13 +444,13 @@ const App: React.FC = () => {
       } else {
           audioRef.current.pause();
       }
-  }, [isMusicPlaying]);
+  }, [isMusicPlaying,]);
 
 
   // 6. Initial Autoplay Attempt
   useEffect(() => {
      const attemptPlay = () => {
-        if (playlist.length > 0 && !isMusicPlaying && audioRef.current) {
+       if (playlist.length > 0 && audioRef.current && audioRef.current.paused) {
              if (!audioRef.current.src) {
                  audioRef.current.src = playlist[0].url;
              }
@@ -800,12 +800,6 @@ const App: React.FC = () => {
             </p>
           </div>
           {/* Heart Gesture Legend */}
-          <div className="border-t border-amber-300/20 pt-2 mt-1">
-             <p className="flex items-center gap-3">
-                <span className="text-2xl">🫶</span> 
-                <span><span className="font-bold text-pink-300">比心</span> : 浪漫模式</span>
-             </p>
-          </div>
         </div>
       </div>
     </div>
